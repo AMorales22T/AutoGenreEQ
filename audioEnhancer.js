@@ -62,12 +62,19 @@
 
   function findAudio(){return document.querySelector("audio")||document.querySelector("video")}
 
+  function resumeAudioContext(){
+    if(audioCtx?.state==="suspended"){
+      audioCtx.resume().catch(e=>console.warn("[AE] AudioContext resume error:",e));
+    }
+  }
+
   function initChain(){
     if(connected) return;
     const el=findAudio();
     if(!el){setTimeout(initChain,1000);return}
     try{
       audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+      resumeAudioContext();
       sourceNode=audioCtx.createMediaElementSource(el);
       preampNode=audioCtx.createGain();
       preampNode.gain.value=Math.pow(10,S.preamp/20);
@@ -654,6 +661,13 @@
   // ── Topbar Button ──
   const icon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 18h2V6H7v12zm4 4h2V2h-2v20zm-8-8h2v-4H3v4zm12 4h2V6h-2v12zm4-8v4h2v-4h-2z"/></svg>`;
   new Spicetify.Topbar.Button("Audio Enhancer",icon,showUI);
+
+  function handleAudioInteraction(){
+    if(connected) resumeAudioContext();
+    else initChain();
+  }
+  document.addEventListener("pointerdown",handleAudioInteraction,true);
+  document.addEventListener("keydown",handleAudioInteraction,true);
 
   // ── Song change listener ──
   Spicetify.Player.addEventListener("songchange",()=>{
